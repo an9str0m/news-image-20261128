@@ -1,39 +1,47 @@
 #!/usr/bin/env python3
-"""make.fun news-image-20261128 entry.
+"""Deliver entry.png to /output and prove the copy is intact.
 
-Writes the bundled front-page image to /output/entry.png.
-The image itself was composed by build_entry.py from the text-free
-illustrations in assets/, with all headlines typeset programmatically.
-Deterministic: the same bytes on every run, no network access.
-After copying, the output is read back and verified byte-for-byte
-against the bundled image, so a partial or corrupted write fails
-loudly instead of silently entering a broken image.
+The artwork itself is composed by build_entry.py; this entry point is
+what the contest runs. It copies the committed entry.png beside this
+file into /output/entry.png and verifies the copy byte-for-byte via
+SHA-256, so a truncated or corrupted hand-off fails loudly instead of
+being judged.
 """
+
 import hashlib
 import os
 import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png")
-OUT_DIR = "/output"
-OUT = os.path.join(OUT_DIR, "entry.png")
+SOURCE = os.path.join(HERE, "entry.png")
+DEST_DIR = "/output"
+DEST = os.path.join(DEST_DIR, "entry.png")
 
 
-def _digest(path: str) -> str:
+def sha256_of(path):
     h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
             h.update(chunk)
     return h.hexdigest()
 
 
-def main() -> None:
-    os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(SRC, OUT)
-    if _digest(SRC) != _digest(OUT):
-        raise SystemExit("output does not match bundled entry.png")
-    print("wrote", OUT)
+def main():
+    if not os.path.isfile(SOURCE):
+        print("entry.png is missing next to main.py", file=sys.stderr)
+        return 1
+    os.makedirs(DEST_DIR, exist_ok=True)
+    shutil.copyfile(SOURCE, DEST)
+    src_hash = sha256_of(SOURCE)
+    dst_hash = sha256_of(DEST)
+    if src_hash != dst_hash:
+        print(f"copy mismatch: {src_hash} != {dst_hash}", file=sys.stderr)
+        return 1
+    print(f"delivered {DEST} ({os.path.getsize(DEST)} bytes, "
+          f"sha256 {dst_hash})")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
