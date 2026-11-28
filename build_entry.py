@@ -162,8 +162,9 @@ def main():
         # would leave a loose gap if fit_font shrinks the headline.
         ly += fnt.size + 9
     sub_fnt = font(SANS, 22)
-    sub = ("More than 90 were injured when a mining explosives depot "
-           "exploded beside a middle school in Asadabad, Kunar.")
+    sub = ("Officials said more than 90 people were injured when a "
+           "mining explosives depot exploded beside a middle school "
+           "in Asadabad, Kunar.")
     for line in wrap(draw, sub, sub_fnt, 556):
         draw.text((MARGIN, ly + 6), line, font=sub_fnt, fill=NAVY)
         ly += 29
